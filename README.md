@@ -2,38 +2,43 @@
 
 Sign in with Google → see who you're giving a gift to.
 
-## How the draw works
+## How it works
 
-- The migration fills `participants` with the 9 names and runs `draw()` once, giving everyone a receiver.
-- `draw()` shuffles until nobody has themselves. Every person gives exactly one gift and gets exactly one, and every valid arrangement is equally likely.
-- The table has RLS on and no policies, so the browser can't read it. The app talks to it only through two functions:
-  - `get_state()`: your own match, plus every name with a claimed yes/no (it never shows who claimed a name)
-  - `claim_name(name)`: links a name to your Google account. One name per account, one account per name, and it can't be changed.
+- The page uses Google's sign-in button, which hands it a signed ID token. It sends the token to `POST /api/assignment`.
+- The server checks the token with Google, takes the verified email, and looks it up in `PARTICIPANTS`. It returns only that person's match.
+- The draw is computed from `DRAW_SEED` alone, so there's no database. Nobody gets themselves, everyone gives exactly one gift and gets exactly one, and every valid arrangement is equally likely.
+- The same seed and names always give the same draw. Fixing an email doesn't change the draw; adding or removing a name does.
 
-## Setup
+## Environment variables
 
-1. **Supabase project:** create one at supabase.com. In the **SQL Editor**, run `supabase/migrations/20261219000000_secret_ded_moroz.sql`.
-2. **Google OAuth:**
-   - In Google Cloud Console, go to APIs & Services → Credentials and create an OAuth client ID (type: Web application).
-   - Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`
-   - In Supabase, open Authentication → Sign In / Providers → Google, turn it on, and paste the client ID and secret.
-3. **Redirect URLs:** in Supabase, go to Authentication → URL Configuration. Set **Site URL** to your deployed URL. Add `http://localhost:5173` under **Redirect URLs**.
-4. **Env:** copy `.env.example` to `.env` and fill it in from Project Settings → API (the publishable or anon key; never the service_role key).
-5. **Run:** `npm install && npm run dev`
-6. **Deploy:** `npm run build` and host `dist/` on Vercel, Netlify or another static host. Set the same two env vars there.
+| Name | Value |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | OAuth client ID (Web application) |
+| `DRAW_SEED` | Any long random string. Change it to redraw. |
+| `PARTICIPANTS` | `Michael=michael@gmail.com,Amit=amit@gmail.com,...` A name can appear twice to allow two accounts. |
 
-## Admin (SQL Editor)
+## Google client ID
 
-```sql
--- see everything (spoilers)
-select * from participants;
+In Google Cloud Console, go to APIs & Services → Credentials → Create credentials → OAuth client ID → Web application.
 
--- reshuffle everyone (claimed names stay linked)
-select draw();
+- **Authorized JavaScript origins:** `https://<your-app>.onrender.com` and `http://localhost:5173`
+- **Redirect URIs:** none needed
 
--- free a name someone claimed by mistake
-update participants set user_id = null where name = 'Noah';
+## Render
 
--- full reset
-update participants set user_id = null; select draw();
+Create a Web Service with:
+
+- **Build:** `npm ci && npm run build`
+- **Start:** `npm start`
+- **Env:** the variables above
+
+`GOOGLE_CLIENT_ID` is used at build time too, so redeploy after changing it.
+
+## Local
+
+```bash
+cp .env.example .env   # fill in
+npm install
+npm run dev:server     # API on :3000
+npm run dev            # app on :5173
 ```

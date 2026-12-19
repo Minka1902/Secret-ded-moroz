@@ -1,19 +1,23 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
-import type { Assignment } from '../types'
+import type { AssignmentResult } from '../types'
 
-export function useAssignment() {
-  const [assignment, setAssignment] = useState<Assignment | null>(null)
-  const [loading, setLoading] = useState(true)
+export function useAssignment(credential: string) {
+  const [result, setResult] = useState<AssignmentResult | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    supabase.rpc('my_assignment').then(({ data, error }) => {
-      if (error) setError(error.message)
-      else setAssignment(data as Assignment | null)
-      setLoading(false)
+    fetch('/api/assignment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential }),
     })
-  }, [])
+      .then(async res => {
+        const data = await res.json()
+        if (res.ok) setResult(data)
+        else setError(data.error)
+      })
+      .catch(() => setError('Could not reach the server, try again in a minute'))
+  }, [credential])
 
-  return { assignment, loading, error }
+  return { result, error, loading: !result && !error }
 }

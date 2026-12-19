@@ -186,3 +186,9 @@ h2 {
     transform: rotate(360deg);
   }
 }
+
+.google-button {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}

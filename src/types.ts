@@ -1,4 +1,5 @@
-export type Assignment = {
-  name: string
-  receiver: string
+export type AssignmentResult = {
+  email: string | null
+  name: string | null
+  receiver: string | null
 }

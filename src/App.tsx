@@ -1,11 +1,13 @@
 import DrawScreen from './components/DrawScreen'
 import SignInScreen from './components/SignInScreen'
-import { useSession } from './hooks/useSession'
+import { useGoogleSignIn } from './hooks/useGoogleSignIn'
 
 export default function App() {
-  const { session, loading } = useSession()
+  const { credential, ready, error, renderButton, signOut } = useGoogleSignIn()
 
-  if (loading) return <span className="spinner spinner-lg" />
-
-  return session ? <DrawScreen key={session.user.id} email={session.user.email} /> : <SignInScreen />
+  return credential ? (
+    <DrawScreen key={credential} credential={credential} onSignOut={signOut} />
+  ) : (
+    <SignInScreen ready={ready} error={error} renderButton={renderButton} />
+  )
 }
